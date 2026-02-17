@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Diversity Profit Simulator</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Montserrat', sans-serif; }
+    
+    .gradient-bg {
+      background: linear-gradient(135deg, #FFF56D 0%, #FEEB00 100%);
+    }
+    
+    .card-shadow {
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+    
+    .btn-primary {
+      background: #FFE600;
+      border: 2px solid #000000;
+      color: #000000;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      transition: all 0.2s ease;
+    }
+    
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+    
+    .btn-secondary {
+      background: #000000;
+      color: #FFFFFF;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      transition: all 0.2s ease;
+    }
+    
+    .btn-secondary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+    
+    .revenue-counter {
+      font-variant-numeric: tabular-nums;
+    }
+    
+    .highlight-yellow {
+      background: #FFE600;
+      padding: 0.125rem 0.5rem;
+    }
+    
+    @keyframes countUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.02); }
+    }
+    
+    .animate-slide { animation: slideIn 0.4s ease-out; }
+    .animate-count { animation: countUp 0.5s ease-out; }
+    .animate-pulse-slow { animation: pulse 2s ease-in-out infinite; }
+    
+    .positive { color: #8DDE00; }
+    .negative { color: #FF2D7A; }
+    .neutral { color: #0094FF; }
+    
+    .log-entry {
+      animation: slideIn 0.3s ease-out;
+    }
+  </style>
+</head>
+<body class="h-full bg-white overflow-auto">
+  <div id="app" class="min-h-full w-full">
+    
+    <!-- Start Screen -->
+    <div id="start-screen" class="min-h-full w-full flex flex-col items-center justify-center p-6 gradient-bg">
+      <div class="max-w-2xl text-center">
+        <div class="mb-8">
+          <svg class="w-20 h-20 mx-auto mb-6" viewBox="0 0 80 80" fill="none">
+            <circle cx="40" cy="40" r="36" stroke="#000" stroke-width="3" fill="#FFE600"/>
+            <path d="M28 50 L40 30 L52 50" stroke="#000" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="40" cy="26" r="4" fill="#000"/>
+          </svg>
+        </div>
+        <h1 id="title-display" class="text-4xl md:text-5xl font-extrabold text-black mb-4 leading-tight">
+          The Diversity Profit Simulator
+        </h1>
+        <p class="text-lg md:text-xl text-black/80 mb-8 font-medium">
+          Step into the role of CEO. Make strategic decisions and discover how diversity impacts your bottom line.
+        </p>
+        <div class="bg-white rounded-2xl p-6 card-shadow mb-8">
+          <p class="text-sm uppercase tracking-wider text-black/60 mb-2 font-semibold">Starting Revenue</p>
+          <p class="text-4xl font-extrabold text-black">$10,000,000</p>
+        </div>
+        <button id="start-btn" onclick="startGame()" class="btn-primary px-10 py-4 rounded-xl text-lg">
+          Begin Simulation
+        </button>
+      </div>
+    </div>
+    
+    <!-- Game Screen -->
+    <div id="game-screen" class="min-h-full w-full hidden">
+      <!-- Header with Revenue Counter -->
+      <header class="bg-black text-white py-4 px-6 sticky top-0 z-10">
+        <div class="max-w-4xl mx-auto flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <svg class="w-8 h-8" viewBox="0 0 32 32" fill="none">
+              <circle cx="16" cy="16" r="14" stroke="#FFE600" stroke-width="2" fill="none"/>
+              <path d="M12 20 L16 12 L20 20" stroke="#FFE600" stroke-width="2" fill="none" stroke-linecap="round"/>
+            </svg>
+            <span class="font-bold text-sm uppercase tracking-wider">CEO Dashboard</span>
+          </div>
+          <div class="text-right">
+            <p class="text-xs text-white/60 uppercase tracking-wider">Current Revenue</p>
+            <p id="revenue-display" class="text-2xl font-extrabold revenue-counter text-[#FFE600]">$10,000,000</p>
+          </div>
+        </div>
+      </header>
+      
+      <!-- Main Content -->
+      <main class="max-w-4xl mx-auto px-6 py-8">
+        <!-- Progress Indicator -->
+        <div class="mb-8">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-semibold text-black/60 uppercase tracking-wider">Decision Progress</span>
+            <span id="progress-text" class="text-sm font-bold text-black">1 of 3</span>
+          </div>
+          <div class="h-2 bg-black/10 rounded-full overflow-hidden">
+            <div id="progress-bar" class="h-full bg-black rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+        
+        <!-- Decision Card -->
+        <div id="decision-card" class="bg-white rounded-3xl card-shadow p-8 mb-8 animate-slide">
+          <div id="decision-badge" class="inline-block bg-[#FFE600] px-4 py-1 rounded-full text-sm font-bold uppercase tracking-wider mb-4">
+            Decision 1
+          </div>
+          <h2 id="decision-title" class="text-2xl md:text-3xl font-extrabold text-black mb-3">
+            The Executive Board
+          </h2>
+          <p id="decision-context" class="text-black/70 text-lg mb-8 leading-relaxed">
+            You are appointing a new executive board. How will you approach the selection process?
+          </p>
+          
+          <div class="grid md:grid-cols-2 gap-4">
+            <button id="option-a-btn" onclick="selectOption('A')" class="btn-secondary p-6 rounded-2xl text-left group">
+              <span class="block text-xs text-white/60 uppercase tracking-wider mb-2">Option A</span>
+              <span id="option-a-text" class="block text-base font-semibold normal-case tracking-normal">
+                Hire people with the exact same background to minimize conflict.
+              </span>
+            </button>
+            <button id="option-b-btn" onclick="selectOption('B')" class="btn-primary p-6 rounded-2xl text-left group">
+              <span class="block text-xs text-black/60 uppercase tracking-wider mb-2">Option B</span>
+              <span id="option-b-text" class="block text-base font-semibold normal-case tracking-normal">
+                Intentionally build a diverse executive team.
+              </span>
+            </button>
+          </div>
+        </div>
+        
+        <!-- Feedback Log -->
+        <div class="bg-black/5 rounded-2xl p-6">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-black/60 mb-4 flex items-center gap-2">
+            <svg class="w-5 h-5" viewBox="0 0 20 20" fill="none">
+              <rect x="2" y="4" width="16" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/>
+              <line x1="2" y1="8" x2="18" y2="8" stroke="currentColor" stroke-width="1.5"/>
+            </svg>
+            Financial Feedback Log
+          </h3>
+          <div id="feedback-log" class="space-y-3 max-h-48 overflow-y-auto">
+            <p class="text-black/40 italic text-sm">Awaiting your first decision...</p>
+          </div>
+        </div>
+      </main>
+    </div>
+    
+    <!-- Result Screen -->
+    <div id="result-screen" class="min-h-full w-full hidden">
+      <div class="min-h-full gradient-bg flex items-center justify-center p-6">
+        <div class="max-w-2xl w-full text-center">
+          <div class="mb-8">
+            <svg class="w-24 h-24 mx-auto" viewBox="0 0 96 96" fill="none">
+              <circle cx="48" cy="48" r="44" stroke="#000" stroke-width="3" fill="#FFE600"/>
+              <path d="M32 48 L44 60 L64 36" stroke="#000" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          
+          <h2 class="text-3xl md:text-4xl font-extrabold text-black mb-6">
+            Simulation Complete
+          </h2>
+          
+          <div class="bg-white rounded-3xl card-shadow p-8 mb-6">
+            <div class="grid grid-cols-2 gap-6 mb-6">
+              <div>
+                <p class="text-sm text-black/60 uppercase tracking-wider font-semibold mb-1">Starting Revenue</p>
+                <p class="text-2xl font-extrabold text-black">$10,000,000</p>
+              </div>
+              <div>
+                <p class="text-sm text-black/60 uppercase tracking-wider font-semibold mb-1">Final Revenue</p>
+                <p id="final-revenue" class="text-2xl font-extrabold text-[#8DDE00]">$16,150,000</p>
+              </div>
+            </div>
+            <div class="border-t border-black/10 pt-6">
+              <p class="text-sm text-black/60 uppercase tracking-wider font-semibold mb-1">Total Change</p>
+              <p id="total-change" class="text-4xl font-extrabold text-[#8DDE00]">+61.5%</p>
+            </div>
+          </div>
+          
+          <div class="bg-black rounded-2xl p-6 mb-8">
+            <p id="final-message-display" class="text-xl md:text-2xl font-bold text-[#FFE600]">
+              "Diversity is a strategic asset."
+            </p>
+          </div>
+          
+          <div class="bg-white rounded-2xl card-shadow p-6 mb-8 text-left">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-black/60 mb-4">Your Decision Summary</h3>
+            <div id="decision-summary" class="space-y-3">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+          
+          <button onclick="restartGame()" class="btn-primary px-10 py-4 rounded-xl text-lg">
+            Try Again
+          </button>
+        </div>
+      </div>
+    </div>
+    
+  </div>
+
+  <script>
+    // Default configuration
+    const defaultConfig = {
+      game_title: "The Diversity Profit Simulator",
+      start_button_text: "Begin Simulation",
+      final_message: "Diversity is a strategic asset.",
+      background_color: "#FFFFFF",
+      primary_color: "#FFE600",
+      text_color: "#000000",
+      accent_color: "#8DDE00",
+      secondary_color: "#000000",
+      font_family: "Montserrat",
+      font_size: 16
+    };
+
+    // Game state
+    let currentDecision = 0;
+    let revenue = 10000000;
+    let decisions = [];
+    let feedbackLogs = [];
+
+    const gameDecisions = [
+      {
+        badge: "Decision 1",
+        title: "The Executive Board",
+        context: "You are appointing a new executive board. How will you approach the selection process?",
+        optionA: "Hire people with the exact same background to minimize conflict.",
+        optionB: "Intentionally build a diverse executive team.",
+        resultA: {
+          change: 0,
+          feedback: "Revenue stagnates. Your homogeneous board avoids conflict but misses diverse perspectives.",
+          stat: "0% change"
+        },
+        resultB: {
+          change: 36,
+          feedback: "Profitability spikes! Research shows diverse executive teams are 36% more likely to outperform peers in profitability.",
+          stat: "+36%"
+        }
+      },
+      {
+        badge: "Decision 2",
+        title: "The Innovation Strategy",
+        context: "Your product line feels stale. You need new ideas to stay competitive.",
+        optionA: "Rely on your existing, homogeneous management team.",
+        optionB: "Diversify the management team to bring in new perspectives.",
+        resultA: {
+          change: 0,
+          feedback: "Innovation remains flat. Same perspectives yield same ideas.",
+          stat: "0% change"
+        },
+        resultB: {
+          change: 19,
+          feedback: "Revenue increases! Diverse management teams generate 19% higher revenue due to innovation.",
+          stat: "+19%"
+        }
+      },
+      {
+        badge: "Decision 3",
+        title: "Consumer Brand Values",
+        context: "A political shift has made DEI controversial. Some advisors say to backtrack on your values.",
+        optionA: "Backtrack on DEI efforts to stay safe.",
+        optionB: "Commit to DEI and transparent values.",
+        resultA: {
+          change: -67,
+          feedback: "Sales plummet. 67% of consumers would stop purchasing from companies that backtrack on diversity commitments.",
+          stat: "-67%"
+        },
+        resultB: {
+          change: 75,
+          feedback: "Customer loyalty grows! 75% of consumers are more likely to support brands committed to diversity.",
+          stat: "+75%"
+        }
+      }
+    ];
+
+    function formatCurrency(amount) {
+      return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        maximumFractionDigits: 0
+      }).format(amount);
+    }
+
+    function updateRevenueDisplay() {
+      const display = document.getElementById('revenue-display');
+      display.textContent = formatCurrency(revenue);
+      display.classList.add('animate-count');
+      setTimeout(() => display.classList.remove('animate-count'), 500);
+    }
+
+    function updateProgressBar() {
+      const progress = (currentDecision / gameDecisions.length) * 100;
+      document.getElementById('progress-bar').style.width = `${progress}%`;
+      document.getElementById('progress-text').textContent = `${currentDecision} of ${gameDecisions.length}`;
+    }
+
+    function showDecision(index) {
+      if (index >= gameDecisions.length) {
+        showResults();
+        return;
+      }
+
+      const decision = gameDecisions[index];
+      const card = document.getElementById('decision-card');
+      
+      card.classList.remove('animate-slide');
+      void card.offsetWidth;
+      card.classList.add('animate-slide');
+
+      document.getElementById('decision-badge').textContent = decision.badge;
+      document.getElementById('decision-title').textContent = decision.title;
+      document.getElementById('decision-context').textContent = decision.context;
+      document.getElementById('option-a-text').textContent = decision.optionA;
+      document.getElementById('option-b-text').textContent = decision.optionB;
+
+      // Re-enable buttons
+      document.getElementById('option-a-btn').disabled = false;
+      document.getElementById('option-b-btn').disabled = false;
+      document.getElementById('option-a-btn').style.opacity = '1';
+      document.getElementById('option-b-btn').style.opacity = '1';
+
+      updateProgressBar();
+    }
+
+    function selectOption(option) {
+      const decision = gameDecisions[currentDecision];
+      const result = option === 'A' ? decision.resultA : decision.resultB;
+      
+      // Disable buttons
+      document.getElementById('option-a-btn').disabled = true;
+      document.getElementById('option-b-btn').disabled = true;
+      
+      // Highlight selected
+      if (option === 'A') {
+        document.getElementById('option-a-btn').style.opacity = '1';
+        document.getElementById('option-b-btn').style.opacity = '0.4';
+      } else {
+        document.getElementById('option-a-btn').style.opacity = '0.4';
+        document.getElementById('option-b-btn').style.opacity = '1';
+      }
+
+      // Calculate new revenue
+      const changeAmount = revenue * (result.change / 100);
+      revenue += changeAmount;
+
+      // Store decision
+      decisions.push({
+        title: decision.title,
+        option: option,
+        optionText: option === 'A' ? decision.optionA : decision.optionB,
+        change: result.change,
+        stat: result.stat
+      });
+
+      // Add to feedback log
+      addFeedbackLog(result.feedback, result.change);
+
+      // Update display
+      setTimeout(() => {
+        updateRevenueDisplay();
+      }, 300);
+
+      // Next decision
+      currentDecision++;
+      setTimeout(() => {
+        showDecision(currentDecision);
+      }, 1500);
+    }
+
+    function addFeedbackLog(message, change) {
+      const log = document.getElementById('feedback-log');
+      
+      // Clear initial placeholder on first entry
+      if (feedbackLogs.length === 0) {
+        log.innerHTML = '';
+      }
+
+      const colorClass = change > 0 ? 'positive' : change < 0 ? 'negative' : 'neutral';
+      const icon = change > 0 ? '↑' : change < 0 ? '↓' : '→';
+      
+      const entry = document.createElement('div');
+      entry.className = `log-entry bg-white rounded-lg p-4 border-l-4 ${change > 0 ? 'border-[#8DDE00]' : change < 0 ? 'border-[#FF2D7A]' : 'border-[#0094FF]'}`;
+      entry.innerHTML = `
+        <div class="flex items-start gap-3">
+          <span class="text-2xl ${colorClass}">${icon}</span>
+          <div>
+            <p class="text-sm font-medium text-black">${message}</p>
+            <p class="text-xs font-bold ${colorClass} mt-1">${change > 0 ? '+' : ''}${change}% Revenue Impact</p>
+          </div>
+        </div>
+      `;
+      
+      log.appendChild(entry);
+      log.scrollTop = log.scrollHeight;
+      feedbackLogs.push(message);
+    }
+
+    function showResults() {
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('result-screen').classList.remove('hidden');
+
+      const startRevenue = 10000000;
+      const totalChange = ((revenue - startRevenue) / startRevenue) * 100;
+      
+      document.getElementById('final-revenue').textContent = formatCurrency(revenue);
+      document.getElementById('total-change').textContent = `${totalChange > 0 ? '+' : ''}${totalChange.toFixed(1)}%`;
+      
+      // Color based on result
+      const resultColor = totalChange > 0 ? '#8DDE00' : totalChange < 0 ? '#FF2D7A' : '#0094FF';
+      document.getElementById('final-revenue').style.color = resultColor;
+      document.getElementById('total-change').style.color = resultColor;
+
+      // Build summary
+      const summary = document.getElementById('decision-summary');
+      summary.innerHTML = decisions.map((d, i) => `
+        <div class="flex items-center justify-between p-3 bg-black/5 rounded-lg">
+          <div>
+            <p class="font-semibold text-sm text-black">${d.title}</p>
+            <p class="text-xs text-black/60">Option ${d.option}: ${d.optionText.substring(0, 40)}...</p>
+          </div>
+          <span class="font-bold ${d.change > 0 ? 'text-[#8DDE00]' : d.change < 0 ? 'text-[#FF2D7A]' : 'text-[#0094FF]'}">${d.stat}</span>
+        </div>
+      `).join('');
+
+      // Apply final message from config
+      const config = window.elementSdk?.config || defaultConfig;
+      document.getElementById('final-message-display').textContent = `"${config.final_message || defaultConfig.final_message}"`;
+    }
+
+    function startGame() {
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('game-screen').classList.remove('hidden');
+      showDecision(0);
+    }
+
+    function restartGame() {
+      // Reset state
+      currentDecision = 0;
+      revenue = 10000000;
+      decisions = [];
+      feedbackLogs = [];
+
+      // Reset UI
+      document.getElementById('result-screen').classList.add('hidden');
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('start-screen').classList.remove('hidden');
+      document.getElementById('feedback-log').innerHTML = '<p class="text-black/40 italic text-sm">Awaiting your first decision...</p>';
+      document.getElementById('progress-bar').style.width = '0%';
+      updateRevenueDisplay();
+    }
+
+    // Element SDK integration
+    async function onConfigChange(config) {
+      // Update title
+      const titleDisplay = document.getElementById('title-display');
+      if (titleDisplay) {
+        titleDisplay.textContent = config.game_title || defaultConfig.game_title;
+      }
+
+      // Update start button
+      const startBtn = document.getElementById('start-btn');
+      if (startBtn) {
+        startBtn.textContent = config.start_button_text || defaultConfig.start_button_text;
+      }
+
+      // Update final message
+      const finalMsg = document.getElementById('final-message-display');
+      if (finalMsg) {
+        finalMsg.textContent = `"${config.final_message || defaultConfig.final_message}"`;
+      }
+
+      // Apply colors
+      const primaryColor = config.primary_color || defaultConfig.primary_color;
+      const textColor = config.text_color || defaultConfig.text_color;
+      const backgroundColor = config.background_color || defaultConfig.background_color;
+      const accentColor = config.accent_color || defaultConfig.accent_color;
+      const secondaryColor = config.secondary_color || defaultConfig.secondary_color;
+
+      // Update CSS custom properties
+      document.documentElement.style.setProperty('--primary', primaryColor);
+      document.documentElement.style.setProperty('--text', textColor);
+      document.documentElement.style.setProperty('--bg', backgroundColor);
+
+      // Apply background color
+      document.body.style.backgroundColor = backgroundColor;
+
+      // Apply primary color to buttons and highlights
+      document.querySelectorAll('.btn-primary').forEach(btn => {
+        btn.style.backgroundColor = primaryColor;
+        btn.style.borderColor = textColor;
+        btn.style.color = textColor;
+      });
+
+      // Apply secondary color to secondary buttons
+      document.querySelectorAll('.btn-secondary').forEach(btn => {
+        btn.style.backgroundColor = secondaryColor;
+      });
+
+      // Apply text color
+      document.querySelectorAll('h1, h2, h3').forEach(el => {
+        el.style.color = textColor;
+      });
+
+      // Apply accent color to positive indicators
+      document.querySelectorAll('.positive').forEach(el => {
+        el.style.color = accentColor;
+      });
+
+      // Apply font
+      const fontFamily = config.font_family || defaultConfig.font_family;
+      document.body.style.fontFamily = `${fontFamily}, sans-serif`;
+
+      // Apply font size scaling
+      const baseSize = config.font_size || defaultConfig.font_size;
+      document.querySelectorAll('h1').forEach(el => el.style.fontSize = `${baseSize * 2.5}px`);
+      document.querySelectorAll('h2').forEach(el => el.style.fontSize = `${baseSize * 1.75}px`);
+      document.querySelectorAll('p').forEach(el => {
+        if (!el.classList.contains('text-xs') && !el.classList.contains('text-sm')) {
+          el.style.fontSize = `${baseSize}px`;
+        }
+      });
+    }
+
+    function mapToCapabilities(config) {
+      return {
+        recolorables: [
+          {
+            get: () => config.background_color || defaultConfig.background_color,
+            set: (value) => {
+              config.background_color = value;
+              window.elementSdk.setConfig({ background_color: value });
+            }
+          },
+          {
+            get: () => config.primary_color || defaultConfig.primary_color,
+            set: (value) => {
+              config.primary_color = value;
+              window.elementSdk.setConfig({ primary_color: value });
+            }
+          },
+          {
+            get: () => config.text_color || defaultConfig.text_color,
+            set: (value) => {
+              config.text_color = value;
+              window.elementSdk.setConfig({ text_color: value });
+            }
+          },
+          {
+            get: () => config.accent_color || defaultConfig.accent_color,
+            set: (value) => {
+              config.accent_color = value;
+              window.elementSdk.setConfig({ accent_color: value });
+            }
+          },
+          {
+            get: () => config.secondary_color || defaultConfig.secondary_color,
+            set: (value) => {
+              config.secondary_color = value;
+              window.elementSdk.setConfig({ secondary_color: value });
+            }
+          }
+        ],
+        borderables: [],
+        fontEditable: {
+          get: () => config.font_family || defaultConfig.font_family,
+          set: (value) => {
+            config.font_family = value;
+            window.elementSdk.setConfig({ font_family: value });
+          }
+        },
+        fontSizeable: {
+          get: () => config.font_size || defaultConfig.font_size,
+          set: (value) => {
+            config.font_size = value;
+            window.elementSdk.setConfig({ font_size: value });
+          }
+        }
+      };
+    }
+
+    function mapToEditPanelValues(config) {
+      return new Map([
+        ["game_title", config.game_title || defaultConfig.game_title],
+        ["start_button_text", config.start_button_text || defaultConfig.start_button_text],
+        ["final_message", config.final_message || defaultConfig.final_message]
+      ]);
+    }
+
+    // Initialize SDK
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities,
+        mapToEditPanelValues
+      });
+    }
+  </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9cf68443831fb48c',t:'MTc3MTM0NDIyNi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
